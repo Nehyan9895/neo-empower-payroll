@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neo Empower Payroll</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #1F4E79;
+    --primary-light: #2E75B6;
+    --accent: #F0A500;
+    --bg: #F4F7FB;
+    --card: #FFFFFF;
+    --border: #D0DCE8;
+    --text: #1A2A3A;
+    --muted: #6B7A8D;
+    --success: #217346;
+    --danger: #C0392B;
+    --warning: #E67E22;
+    --sidebar-w: 240px;
+  }
+  body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: var(--sidebar-w); background: var(--primary); color: #fff;
+    display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100;
+  }
+  .sidebar-brand { padding: 24px 20px 20px; border-bottom: 1px solid rgba(255,255,255,.15); }
+  .sidebar-brand h1 { font-size: 16px; font-weight: 700; line-height: 1.3; }
+  .sidebar-brand p { font-size: 11px; opacity: .6; margin-top: 4px; }
+  .sidebar nav { flex: 1; padding: 12px 0; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px; padding: 11px 20px;
+    cursor: pointer; font-size: 14px; transition: background .15s;
+    border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: rgba(255,255,255,.1); }
+  .nav-item.active { background: rgba(255,255,255,.15); border-left-color: var(--accent); }
+  .nav-item .icon { font-size: 18px; width: 22px; text-align: center; }
+  .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,.15); font-size: 12px; opacity: .5; }
+
+  /* Main */
+  .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar {
+    background: var(--card); border-bottom: 1px solid var(--border);
+    padding: 14px 28px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar h2 { font-size: 18px; font-weight: 700; }
+  .month-nav { display: flex; align-items: center; gap: 10px; }
+  .month-nav button {
+    background: var(--bg); border: 1px solid var(--border); padding: 6px 12px;
+    border-radius: 6px; cursor: pointer; font-size: 18px; line-height: 1;
+  }
+  .month-nav button:hover { background: var(--border); }
+  .month-label { font-size: 15px; font-weight: 600; min-width: 140px; text-align: center; }
+  .content { padding: 28px; flex: 1; }
+
+  /* Cards */
+  .page { display: none; }
+  .page.active { display: block; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .stat-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .stat-card .value { font-size: 24px; font-weight: 700; }
+  .stat-card.blue .value { color: var(--primary); }
+  .stat-card.green .value { color: var(--success); }
+  .stat-card.orange .value { color: var(--warning); }
+  .stat-card.red .value { color: var(--danger); }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 20px; }
+  .card-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: #FAFCFF;
+  }
+  .card-header h3 { font-size: 15px; font-weight: 700; }
+  .card-body { padding: 0; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #EEF3FA; padding: 10px 14px; text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #F6F9FD; }
+  .total-row td { font-weight: 700; background: #EEF3FA; border-top: 2px solid var(--border); }
+  .total-row:hover td { background: #EEF3FA; }
+
+  /* Badges */
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .badge-F { background: #E8F5E9; color: #1B5E20; }
+  .badge-H { background: #FFF8E1; color: #795548; }
+  .badge-A { background: #FFEBEE; color: #B71C1C; }
+  .badge-active { background: #E8F5E9; color: #1B5E20; }
+  .badge-inactive { background: #F5F5F5; color: #9E9E9E; }
+  .positive { color: var(--success); font-weight: 600; }
+  .negative { color: var(--danger); font-weight: 600; }
+
+  /* Buttons */
+  .btn {
+    padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: opacity .15s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+  .form-group input, .form-group select {
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 14px; background: var(--bg); transition: border .15s;
+  }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary-light); background: #fff; }
+  .form-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 16px 20px; border-bottom: 1px solid var(--border); background: #FAFCFF; }
+
+  /* Attendance grid */
+  .att-grid { overflow-x: auto; }
+  .att-table th, .att-table td { padding: 7px 8px; text-align: center; font-size: 12px; min-width: 34px; }
+  .att-table th.emp-col { text-align: left; min-width: 140px; position: sticky; left: 0; background: #EEF3FA; z-index: 5; }
+  .att-table td.emp-col { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 5; }
+  .att-table tr:hover td.emp-col { background: #F6F9FD; }
+  .att-cell {
+    width: 28px; height: 28px; border-radius: 4px; cursor: pointer;
+    border: 1px solid var(--border); font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: all .12s; user-select: none;
+  }
+  .att-cell.F { background: #C8E6C9; border-color: #4CAF50; color: #1B5E20; }
+  .att-cell.H { background: #FFF9C4; border-color: #FFC107; color: #795548; }
+  .att-cell.A { background: #FFCDD2; border-color: #EF9A9A; color: #B71C1C; }
+  .att-cell.empty { background: #F5F5F5; color: #ccc; cursor: default; }
+  .att-cell:not(.empty):hover { transform: scale(1.15); box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  .day-header.weekend { color: var(--warning); font-weight: 700; }
+  .ot-input { width: 36px; border: 1px solid var(--border); border-radius: 4px; text-align: center; font-size: 11px; padding: 2px 3px; }
+  .ot-input:focus { outline: none; border-color: var(--primary-light); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: none; align-items: center; justify-content: center; z-index: 200;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card); border-radius: 12px; padding: 28px;
+    width: 480px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  .modal h3 { font-size: 17px; margin-bottom: 20px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* Toast */
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.2); animation: slideIn .2s ease;
+    max-width: 300px;
+  }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+  .toast.info { background: var(--primary); }
+  @keyframes slideIn { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform: translateX(0); } }
+
+  /* Detail modal table */
+  .detail-table th { padding: 8px 10px; }
+  .detail-table td { padding: 7px 10px; font-size: 12px; }
+
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  .search-box { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; width: 220px; }
+  .search-box:focus { outline: none; border-color: var(--primary-light); }
+
+  /* Legend */
+  .legend { display: flex; gap: 16px; font-size: 12px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 14px; height: 14px; border-radius: 3px; }
+
+  .text-right { text-align: right; }
+  .text-center { text-align: center; }
+  .fw-bold { font-weight: 700; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <h1>Neo Empower</h1>
+    <p>Payroll Management</p>
+  </div>
+  <nav>
+    <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+      <span class="icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" data-page="attendance" onclick="navigate('attendance')">
+      <span class="icon">📅</span> Attendance
+    </div>
+    <div class="nav-item" data-page="advances" onclick="navigate('advances')">
+      <span class="icon">💵</span> Advances
+    </div>
+    <div class="nav-item" data-page="employees" onclick="navigate('employees')">
+      <span class="icon">👥</span> Employees
+    </div>
+  </nav>
+  <div class="sidebar-footer">v1.0 · Daily Wage Payroll</div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <header class="topbar">
+    <h2 id="page-title">Dashboard</h2>
+    <div class="month-nav">
+      <button onclick="prevMonth()">‹</button>
+      <span class="month-label" id="month-label">–</span>
+      <button onclick="nextMonth()">›</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ── Dashboard ─────────────────────────── -->
+    <div class="page active" id="page-dashboard">
+      <div class="stat-grid" id="stat-grid"></div>
+      <div class="card">
+        <div class="card-header">
+          <h3>Monthly Payroll Summary</h3>
+          <div class="btn-group">
+            <button class="btn btn-outline btn-sm" onclick="carryForward()">⏭ Carry Forward to Next Month</button>
+            <button class="btn btn-success btn-sm" onclick="exportExcel()">⬇ Export Excel</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="summary-table-wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Attendance ─────────────────────────── -->
+    <div class="page" id="page-attendance">
+      <div class="card">
+        <div class="card-header">
+          <h3>Daily Attendance Sheet</h3>
+          <div class="btn-group">
+            <div class="legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#C8E6C9;border:1px solid #4CAF50"></div> Full Day</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#FFF9C4;border:1px solid #FFC107"></div> Half Day</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#FFCDD2;border:1px solid #EF9A9A"></div> Absent</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="saveAllAttendance()">💾 Save All</button>
+          </div>
+        </div>
+        <div class="card-body att-grid">
+          <div id="att-grid-wrap"></div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);padding:4px 2px;">
+        Click cells to cycle: Absent → Full → Half → Absent. Enter OT hours in the field below each cell.
+      </p>
+    </div>
+
+    <!-- ── Advances ─────────────────────────── -->
+    <div class="page" id="page-advances">
+      <div class="card">
+        <div class="card-header"><h3>Record Advance Payment</h3></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Employee</label>
+            <select id="adv-emp" style="min-width:180px"></select>
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="adv-date">
+          </div>
+          <div class="form-group">
+            <label>Amount (₹)</label>
+            <input type="number" id="adv-amount" placeholder="0" min="0">
+          </div>
+          <div class="form-group">
+            <label>Note (optional)</label>
+            <input type="text" id="adv-note" placeholder="Reason...">
+          </div>
+          <button class="btn btn-primary" style="margin-bottom:1px" onclick="addAdvance()">+ Add</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Advance Payments This Month</h3></div>
+        <div class="card-body"><div id="advances-table-wrap"></div></div>
+      </div>
+    </div>
+
+    <!-- ── Employees ─────────────────────────── -->
+    <div class="page" id="page-employees">
+      <div class="card">
+        <div class="card-header">
+          <h3>Employee List</h3>
+          <div class="btn-group">
+            <input type="text" class="search-box" id="emp-search" placeholder="Search name or no..." oninput="renderEmployees()">
+            <button class="btn btn-primary btn-sm" onclick="openAddEmpModal()">+ Add Employee</button>
+          </div>
+        </div>
+        <div class="card-body"><div id="employees-table-wrap"></div></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- Modals -->
+<div class="modal-overlay" id="emp-modal">
+  <div class="modal">
+    <h3 id="emp-modal-title">Add Employee</h3>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Employee No</label>
+        <input id="f-empno" placeholder="e.g. 2035">
+      </div>
+      <div class="form-group">
+        <label>Full Name</label>
+        <input id="f-name" placeholder="FULL NAME">
+      </div>
+      <div class="form-group">
+        <label>Designation</label>
+        <input id="f-designation" placeholder="HELPER / WELDER...">
+      </div>
+      <div class="form-group">
+        <label>Wage Per Day (₹)</label>
+        <input type="number" id="f-wage" placeholder="800">
+      </div>
+      <div class="form-group">
+        <label>OT Rate Per Hour (₹)</label>
+        <input type="number" id="f-ot" placeholder="100" value="100">
+      </div>
+      <div class="form-group" id="f-active-grp" style="display:none">
+        <label>Status</label>
+        <select id="f-active">
+          <option value="1">Active</option>
+          <option value="0">Inactive</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('emp-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEmployee()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal" style="width:700px">
+    <h3 id="detail-modal-title">Employee Detail</h3>
+    <div id="detail-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('detail-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="ob-modal">
+  <div class="modal">
+    <h3>Set Opening Balance</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">
+      Set the opening payable balance for <strong id="ob-emp-name"></strong> for <span id="ob-period"></span>.
+    </p>
+    <div class="form-group">
+      <label>Opening Balance (₹)</label>
+      <input type="number" id="ob-amount" placeholder="0">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('ob-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveOB()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const now = new Date();
+let curYear = now.getFullYear();
+let curMonth = now.getMonth() + 1;
+let employees = [];
+let summaryData = [];
+let attendanceData = {};
+let advancesData = [];
+let openingBalances = {};
+let pendingAttendance = {}; // key: emp_id-date
+let editingEmpId = null;
+let obEmpId = null;
+
+const MONTH_NAMES = ["","January","February","March","April","May","June",
+                     "July","August","September","October","November","December"];
+const DAY_NAMES = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+// ── Init ───────────────────────────────────────────────────────────────────
+window.onload = async () => {
+  updateMonthLabel();
+  await loadEmployees();
+  navigate('dashboard');
+  setDefaultAdvDate();
+};
+
+function updateMonthLabel() {
+  document.getElementById('month-label').textContent =
+    `${MONTH_NAMES[curMonth]} ${curYear}`;
+}
+
+function prevMonth() {
+  if (curMonth === 1) { curYear--; curMonth = 12; }
+  else curMonth--;
+  updateMonthLabel();
+  refreshCurrentPage();
+}
+
+function nextMonth() {
+  if (curMonth === 12) { curYear++; curMonth = 1; }
+  else curMonth++;
+  updateMonthLabel();
+  refreshCurrentPage();
+}
+
+let currentPage = 'dashboard';
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector(`[data-page="${page}"]`).classList.add('active');
+  const titles = { dashboard: 'Dashboard', attendance: 'Attendance', advances: 'Advances', employees: 'Employees' };
+  document.getElementById('page-title').textContent = titles[page];
+  refreshCurrentPage();
+}
+
+function refreshCurrentPage() {
+  if (currentPage === 'dashboard') loadSummary();
+  else if (currentPage === 'attendance') loadAttendance();
+  else if (currentPage === 'advances') loadAdvances();
+  else if (currentPage === 'employees') renderEmployees();
+}
+
+// ── API helpers ────────────────────────────────────────────────────────────
+async function api(path, method='GET', body=null) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(path, opts);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ── Employees ──────────────────────────────────────────────────────────────
+async function loadEmployees() {
+  employees = await api('/api/employees');
+  populateEmpSelect();
+}
+
+function populateEmpSelect() {
+  const sel = document.getElementById('adv-emp');
+  sel.innerHTML = employees.map(e => `<option value="${e.id}">${e.emp_no} – ${e.name}</option>`).join('');
+}
+
+function renderEmployees() {
+  const q = (document.getElementById('emp-search')?.value || '').toLowerCase();
+  const all = employees.filter(e =>
+    e.name.toLowerCase().includes(q) || e.emp_no.toLowerCase().includes(q)
+  );
+  const wrap = document.getElementById('employees-table-wrap');
+  if (!all.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="icon">👤</div><p>No employees found</p></div>`;
+    return;
+  }
+  wrap.innerHTML = `<table>
+    <thead><tr>
+      <th>Emp No</th><th>Name</th><th>Designation</th>
+      <th>Wage/Day (₹)</th><th>OT Rate (₹/hr)</th><th>Status</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    ${all.map(e => `<tr>
+      <td>${e.emp_no}</td>
+      <td><strong>${e.name}</strong></td>
+      <td>${e.designation || '–'}</td>
+      <td>₹${fmt(e.wage_per_day)}</td>
+      <td>₹${fmt(e.ot_rate)}</td>
+      <td><span class="badge badge-${e.is_active ? 'active' : 'inactive'}">${e.is_active ? 'Active' : 'Inactive'}</span></td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="openEditEmpModal(${e.id})">Edit</button>
+        <button class="btn btn-outline btn-sm" onclick="setOpeningBalance(${e.id}, '${e.name}')">Set OB</button>
+      </td>
+    </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+function openAddEmpModal() {
+  editingEmpId = null;
+  document.getElementById('emp-modal-title').textContent = 'Add Employee';
+  document.getElementById('f-empno').value = '';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-designation').value = '';
+  document.getElementById('f-wage').value = '';
+  document.getElementById('f-ot').value = '100';
+  document.getElementById('f-active-grp').style.display = 'none';
+  document.getElementById('f-empno').disabled = false;
+  openModal('emp-modal');
+}
+
+function openEditEmpModal(eid) {
+  editingEmpId = eid;
+  const e = employees.find(x => x.id === eid);
+  document.getElementById('emp-modal-title').textContent = 'Edit Employee';
+  document.getElementById('f-empno').value = e.emp_no;
+  document.getElementById('f-name').value = e.name;
+  document.getElementById('f-designation').value = e.designation;
+  document.getElementById('f-wage').value = e.wage_per_day;
+  document.getElementById('f-ot').value = e.ot_rate;
+  document.getElementById('f-active').value = e.is_active;
+  document.getElementById('f-active-grp').style.display = 'block';
+  document.getElementById('f-empno').disabled = true;
+  openModal('emp-modal');
+}
+
+async function saveEmployee() {
+  const data = {
+    emp_no: document.getElementById('f-empno').value.trim(),
+    name: document.getElementById('f-name').value.trim(),
+    designation: document.getElementById('f-designation').value.trim(),
+    wage_per_day: parseFloat(document.getElementById('f-wage').value) || 0,
+    ot_rate: parseFloat(document.getElementById('f-ot').value) || 100,
+    is_active: parseInt(document.getElementById('f-active').value ?? 1),
+  };
+  if (!data.name || !data.emp_no) { toast('Name and Emp No required', 'error'); return; }
+  try {
+    if (editingEmpId) await api(`/api/employees/${editingEmpId}`, 'PUT', data);
+    else await api('/api/employees', 'POST', data);
+    closeModal('emp-modal');
+    await loadEmployees();
+    renderEmployees();
+    toast(editingEmpId ? 'Employee updated' : 'Employee added', 'success');
+  } catch(e) { toast('Error: ' + e.message, 'error'); }
+}
+
+// Opening balance modal
+function setOpeningBalance(eid, name) {
+  obEmpId = eid;
+  document.getElementById('ob-emp-name').textContent = name;
+  document.getElementById('ob-period').textContent = `${MONTH_NAMES[curMonth]} ${curYear}`;
+  const cur = openingBalances[eid] ?? 0;
+  document.getElementById('ob-amount').value = cur;
+  openModal('ob-modal');
+}
+
+async function saveOB() {
+  const amount = parseFloat(document.getElementById('ob-amount').value) || 0;
+  await api('/api/opening-balances', 'POST', { emp_id: obEmpId, year: curYear, month: curMonth, amount });
+  closeModal('ob-modal');
+  openingBalances[obEmpId] = amount;
+  toast('Opening balance saved', 'success');
+  loadSummary();
+}
+
+// ── Summary ────────────────────────────────────────────────────────────────
+async function loadSummary() {
+  summaryData = await api(`/api/summary/${curYear}/${curMonth}`);
+
+  // Update opening balances cache
+  const obs = await api(`/api/opening-balances/${curYear}/${curMonth}`);
+  openingBalances = {};
+  obs.forEach(o => { openingBalances[o.emp_id] = o.amount; });
+
+  // Stats
+  const totalWage = summaryData.reduce((s,e)=>s+e.total_wage,0);
+  const totalAdv = summaryData.reduce((s,e)=>s+e.advance,0);
+  const totalNet = summaryData.reduce((s,e)=>s+e.net_payable,0);
+  const active = summaryData.length;
+
+  document.getElementById('stat-grid').innerHTML = `
+    <div class="stat-card blue"><div class="label">Active Employees</div><div class="value">${active}</div></div>
+    <div class="stat-card green"><div class="label">Total Wages</div><div class="value">₹${fmt(totalWage)}</div></div>
+    <div class="stat-card orange"><div class="label">Total Advances</div><div class="value">₹${fmt(totalAdv)}</div></div>
+    <div class="stat-card ${totalNet>=0?'green':'red'}"><div class="label">Net Payable</div><div class="value">₹${fmt(totalNet)}</div></div>
+  `;
+
+  // Table
+  const wrap = document.getElementById('summary-table-wrap');
+  if (!summaryData.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="icon">📊</div><p>No data for this period</p></div>`;
+    return;
+  }
+  wrap.innerHTML = `<table>
+    <thead><tr>
+      <th>No.</th><th>Emp No</th><th>Name</th><th>Designation</th>
+      <th>Basic Wage</th><th>OT Wages</th><th>Total Wages</th>
+      <th>Opening Bal.</th><th>Advance</th><th>Net Payable</th><th></th>
+    </tr></thead>
+    <tbody>
+    ${summaryData.map((e,i) => `<tr>
+      <td class="text-center">${i+1}</td>
+      <td>${e.emp_no}</td>
+      <td><strong>${e.name}</strong></td>
+      <td>${e.designation||'–'}</td>
+      <td class="text-right">₹${fmt(e.basic_wage)}</td>
+      <td class="text-right">₹${fmt(e.ot_wage)}</td>
+      <td class="text-right fw-bold">₹${fmt(e.total_wage)}</td>
+      <td class="text-right ${e.opening_balance<0?'negative':''}">₹${fmt(e.opening_balance)}</td>
+      <td class="text-right">₹${fmt(e.advance)}</td>
+      <td class="text-right fw-bold ${e.net_payable<0?'negative':'positive'}">₹${fmt(e.net_payable)}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="showDetail(${e.id})">Details</button></td>
+    </tr>`).join('')}
+    </tbody>
+    <tfoot>
+    <tr class="total-row">
+      <td colspan="4" class="text-center">TOTAL</td>
+      <td class="text-right">₹${fmt(summaryData.reduce((s,e)=>s+e.basic_wage,0))}</td>
+      <td class="text-right">₹${fmt(summaryData.reduce((s,e)=>s+e.ot_wage,0))}</td>
+      <td class="text-right">₹${fmt(summaryData.reduce((s,e)=>s+e.total_wage,0))}</td>
+      <td class="text-right">₹${fmt(summaryData.reduce((s,e)=>s+e.opening_balance,0))}</td>
+      <td class="text-right">₹${fmt(summaryData.reduce((s,e)=>s+e.advance,0))}</td>
+      <td class="text-right">₹${fmt(summaryData.reduce((s,e)=>s+e.net_payable,0))}</td>
+      <td></td>
+    </tr>
+    </tfoot>
+  </table>`;
+}
+
+async function showDetail(eid) {
+  const d = await api(`/api/employee/${eid}/detail/${curYear}/${curMonth}`);
+  const emp = d.employee;
+  document.getElementById('detail-modal-title').textContent =
+    `${emp.emp_no} – ${emp.name} · ${MONTH_NAMES[curMonth]} ${curYear}`;
+
+  const adv_map = {};
+  d.advances.forEach(a => { adv_map[a.date] = (adv_map[a.date]||0) + a.amount; });
+
+  document.getElementById('detail-modal-body').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px">
+      <div class="stat-card blue" style="padding:14px"><div class="label">Basic Wage</div><div class="value" style="font-size:18px">₹${fmt(d.basic_wage)}</div></div>
+      <div class="stat-card orange" style="padding:14px"><div class="label">OT Wages</div><div class="value" style="font-size:18px">₹${fmt(d.ot_wage)}</div></div>
+      <div class="stat-card green" style="padding:14px"><div class="label">Net Payable</div><div class="value" style="font-size:18px">₹${fmt(d.net_payable)}</div></div>
+    </div>
+    <table class="detail-table">
+      <thead><tr>
+        <th>Date</th><th>Job Site</th><th>Attendance</th>
+        <th>Basic</th><th>OT Hrs</th><th>OT Amt</th><th>Total</th><th>Advance</th>
+      </tr></thead>
+      <tbody>
+      ${d.days.map(day => `<tr>
+        <td>${fmtDate(day.date)}</td>
+        <td>${day.job_no||'–'}</td>
+        <td><span class="badge badge-${day.status}">${day.status==='F'?'Full':day.status==='H'?'Half':'Absent'}</span></td>
+        <td class="text-right">₹${fmt(day.basic_wage)}</td>
+        <td class="text-right">${day.ot_hours||0}</td>
+        <td class="text-right">₹${fmt(day.ot_amount)}</td>
+        <td class="text-right fw-bold">₹${fmt(day.total)}</td>
+        <td class="text-right">${adv_map[day.date]?'₹'+fmt(adv_map[day.date]):''}</td>
+      </tr>`).join('')}
+      </tbody>
+      <tfoot>
+        <tr class="total-row">
+          <td colspan="2">Opening Balance</td>
+          <td colspan="6" class="text-right">₹${fmt(d.opening_balance)}</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="2">Total Advance</td>
+          <td colspan="6" class="text-right">₹${fmt(d.advance)}</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="2" class="fw-bold">Net Payable</td>
+          <td colspan="6" class="text-right fw-bold ${d.net_payable<0?'negative':'positive'}">₹${fmt(d.net_payable)}</td>
+        </tr>
+      </tfoot>
+    </table>`;
+  openModal('detail-modal');
+}
+
+// ── Attendance ─────────────────────────────────────────────────────────────
+async function loadAttendance() {
+  const rows = await api(`/api/attendance/${curYear}/${curMonth}`);
+  attendanceData = {};
+  rows.forEach(r => { attendanceData[`${r.emp_id}-${r.date}`] = r; });
+  pendingAttendance = {};
+  renderAttGrid();
+}
+
+function renderAttGrid() {
+  const days = daysInMonth(curYear, curMonth);
+  const wrap = document.getElementById('att-grid-wrap');
+  if (!employees.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="icon">👥</div><p>Add employees first</p></div>`;
+    return;
+  }
+
+  let html = `<table class="att-table"><thead><tr>
+    <th class="emp-col">Employee</th>`;
+  for (let d = 1; d <= days; d++) {
+    const wd = new Date(curYear, curMonth-1, d).getDay();
+    const isWE = (wd===0||wd===6);
+    html += `<th class="day-header ${isWE?'weekend':''}">${d}<br><span style="font-size:9px;opacity:.7">${DAY_NAMES[wd]}</span></th>`;
+  }
+  html += `<th>Days</th><th>OT Hrs</th></tr></thead><tbody>`;
+
+  employees.forEach(emp => {
+    html += `<tr><td class="emp-col"><strong>${emp.name}</strong><br><span style="font-size:11px;color:var(--muted)">${emp.emp_no}</span></td>`;
+    let fullDays = 0, halfDays = 0, otTotal = 0;
+    for (let d = 1; d <= days; d++) {
+      const dateStr = `${curYear}-${String(curMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const key = `${emp.id}-${dateStr}`;
+      const existing = pendingAttendance[key] ?? attendanceData[key];
+      const status = existing?.status ?? 'A';
+      const ot = existing?.ot_hours ?? 0;
+      if (status==='F') fullDays++;
+      else if (status==='H') halfDays += 0.5;
+      otTotal += ot;
+      html += `<td style="padding:4px 3px;vertical-align:top">
+        <div class="att-cell ${status}" onclick="cycleAtt(${emp.id},'${dateStr}',this)">${status}</div>
+        <input type="number" class="ot-input" value="${ot||''}" min="0" max="24" step="0.5"
+          onchange="setOT(${emp.id},'${dateStr}',this.value)"
+          placeholder="OT" title="OT Hours">
+      </td>`;
+    }
+    html += `<td class="text-center fw-bold">${fullDays+halfDays}</td>
+             <td class="text-center">${otTotal||''}</tr>`;
+  });
+
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+function cycleAtt(empId, dateStr, el) {
+  const cycle = {A:'F', F:'H', H:'A'};
+  const cur = el.textContent.trim();
+  const next = cycle[cur] || 'A';
+  el.textContent = next;
+  el.className = `att-cell ${next}`;
+  const key = `${empId}-${dateStr}`;
+  const job = attendanceData[key]?.job_no || '';
+  const ot = parseFloat(el.parentElement.querySelector('.ot-input').value) || 0;
+  pendingAttendance[key] = { emp_id: empId, date: dateStr, status: next, job_no: job, ot_hours: ot };
+  // update day totals (simplistic — just recount from DOM)
+}
+
+function setOT(empId, dateStr, val) {
+  const key = `${empId}-${dateStr}`;
+  const existing = pendingAttendance[key] ?? attendanceData[key] ?? {};
+  pendingAttendance[key] = {
+    emp_id: empId, date: dateStr,
+    status: existing.status ?? 'A',
+    job_no: existing.job_no ?? '',
+    ot_hours: parseFloat(val) || 0
+  };
+}
+
+async function saveAllAttendance() {
+  const records = Object.values(pendingAttendance);
+  if (!records.length) { toast('Nothing changed', 'info'); return; }
+  await api('/api/attendance/bulk', 'POST', records);
+  toast(`Saved ${records.length} records`, 'success');
+  pendingAttendance = {};
+  await loadAttendance();
+}
+
+// ── Advances ───────────────────────────────────────────────────────────────
+function setDefaultAdvDate() {
+  const el = document.getElementById('adv-date');
+  if (el) el.value = new Date().toISOString().split('T')[0];
+}
+
+async function loadAdvances() {
+  advancesData = await api(`/api/advances/${curYear}/${curMonth}`);
+  renderAdvances();
+}
+
+function renderAdvances() {
+  const wrap = document.getElementById('advances-table-wrap');
+  if (!advancesData.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="icon">💵</div><p>No advances recorded this month</p></div>`;
+    return;
+  }
+  const total = advancesData.reduce((s,a)=>s+a.amount,0);
+  wrap.innerHTML = `<table>
+    <thead><tr><th>Date</th><th>Emp No</th><th>Name</th><th>Amount (₹)</th><th>Note</th><th></th></tr></thead>
+    <tbody>
+    ${advancesData.map(a=>`<tr>
+      <td>${fmtDate(a.date)}</td>
+      <td>${a.emp_no}</td>
+      <td><strong>${a.name}</strong></td>
+      <td class="text-right fw-bold">₹${fmt(a.amount)}</td>
+      <td>${a.note||'–'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteAdvance(${a.id})">✕</button></td>
+    </tr>`).join('')}
+    </tbody>
+    <tfoot><tr class="total-row">
+      <td colspan="3" class="text-right">Total</td>
+      <td class="text-right">₹${fmt(total)}</td><td colspan="2"></td>
+    </tr></tfoot>
+  </table>`;
+}
+
+async function addAdvance() {
+  const emp_id = document.getElementById('adv-emp').value;
+  const date = document.getElementById('adv-date').value;
+  const amount = parseFloat(document.getElementById('adv-amount').value);
+  const note = document.getElementById('adv-note').value;
+  if (!emp_id || !date || !amount) { toast('Fill all required fields', 'error'); return; }
+  await api('/api/advances', 'POST', { emp_id, date, amount, note });
+  document.getElementById('adv-amount').value = '';
+  document.getElementById('adv-note').value = '';
+  toast('Advance recorded', 'success');
+  await loadAdvances();
+}
+
+async function deleteAdvance(aid) {
+  if (!confirm('Delete this advance?')) return;
+  await api(`/api/advances/${aid}`, 'DELETE');
+  toast('Advance deleted', 'success');
+  await loadAdvances();
+}
+
+// ── Carry Forward & Export ─────────────────────────────────────────────────
+async function carryForward() {
+  const nextM = curMonth===12 ? 1 : curMonth+1;
+  const nextY = curMonth===12 ? curYear+1 : curYear;
+  if (!confirm(`This will set the opening balances of ${MONTH_NAMES[nextM]} ${nextY} from net payables of ${MONTH_NAMES[curMonth]} ${curYear}. Continue?`)) return;
+  const r = await api(`/api/carry-forward/${curYear}/${curMonth}`, 'POST');
+  toast(`Carried forward to ${r.carried_to}`, 'success');
+}
+
+function exportExcel() {
+  window.location.href = `/api/export/${curYear}/${curMonth}`;
+}
+
+// ── Utilities ──────────────────────────────────────────────────────────────
+function daysInMonth(y, m) {
+  return new Date(y, m, 0).getDate();
+}
+
+function fmt(n) {
+  if (n===null||n===undefined) return '0';
+  return Number(n).toLocaleString('en-IN', {maximumFractionDigits:0});
+}
+
+function fmtDate(s) {
+  if (!s) return '';
+  const d = new Date(s + 'T00:00:00');
+  return `${d.getDate()} ${MONTH_NAMES[d.getMonth()+1].slice(0,3)} ${d.getFullYear()}`;
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+function toast(msg, type='info') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+</script>
+</body>
+</html>
